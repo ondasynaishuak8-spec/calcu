@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Змейка</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #111827;
+      font-family: Arial, sans-serif;
+      color: white;
+    }
+
+    .game {
+      text-align: center;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+    }
+
+    .score {
+      margin-bottom: 12px;
+      font-size: 20px;
+    }
+
+    canvas {
+      background: #020617;
+      border: 3px solid #22c55e;
+      border-radius: 8px;
+    }
+
+    .hint {
+      margin-top: 10px;
+      color: #9ca3af;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <h1>Змейка</h1>
+    <div class="score">Счет: <span id="score">0</span></div>
+    <canvas id="canvas" width="400" height="400"></canvas>
+    <div class="hint">Управление: W A S D</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const scoreElement = document.getElementById("score");
+
+    const cellSize = 20;
+    const cellCount = canvas.width / cellSize;
+
+    let snake = [
+      { x: 10, y: 10 }
+    ];
+
+    let food = {
+      x: 5,
+      y: 5
+    };
+
+    let direction = {
+      x: 1,
+      y: 0
+    };
+
+    let nextDirection = {
+      x: 1,
+      y: 0
+    };
+
+    let score = 0;
+    let gameOver = false;
+
+    document.addEventListener("keydown", changeDirection);
+
+    function changeDirection(event) {
+      const key = event.key.toLowerCase();
+
+      if (key === "w" && direction.y !== 1) {
+        nextDirection = { x: 0, y: -1 };
+      }
+
+      if (key === "s" && direction.y !== -1) {
+        nextDirection = { x: 0, y: 1 };
+      }
+
+      if (key === "a" && direction.x !== 1) {
+        nextDirection = { x: -1, y: 0 };
+      }
+
+      if (key === "d" && direction.x !== -1) {
+        nextDirection = { x: 1, y: 0 };
+      }
+
+      if (key === "enter" && gameOver) {
+        restartGame();
+      }
+    }
+
+    function gameLoop() {
+      if (gameOver) {
+        drawGameOver();
+        return;
+      }
+
+      direction = nextDirection;
+
+      moveSnake();
+
+      if (hasSelfCollision()) {
+        gameOver = true;
+        drawGameOver();
+        return;
+      }
+
+      if (snake[0].x === food.x && snake[0].y === food.y) {
+        score++;
+        scoreElement.textContent = score;
+        createFood();
+      } else {
+        snake.pop();
+      }
+
+      drawGame();
+    }
+
+    function moveSnake() {
+      let head = {
+        x: snake[0].x + direction.x,
+        y: snake[0].y + direction.y
+      };
+
+      if (head.x < 0) {
+        head.x = cellCount - 1;
+      }
+
+      if (head.x >= cellCount) {
+        head.x = 0;
+      }
+
+      if (head.y < 0) {
+        head.y = cellCount - 1;
+      }
+
+      if (head.y >= cellCount) {
+        head.y = 0;
+      }
+
+      snake.unshift(head);
+    }
+
+    function hasSelfCollision() {
+      const head = snake[0];
+
+      for (let i = 1; i < snake.length; i++) {
+        if (head.x === snake[i].x && head.y === snake[i].y) {
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    function createFood() {
+      food = {
+        x: Math.floor(Math.random() * cellCount),
+        y: Math.floor(Math.random() * cellCount)
+      };
+
+      for (let part of snake) {
+        if (food.x === part.x && food.y === part.y) {
+          createFood();
+          break;
+        }
+      }
+    }
+
+    function drawGame() {
+      ctx.fillStyle = "#020617";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(
+        food.x * cellSize,
+        food.y * cellSize,
+        cellSize,
+        cellSize
+      );
+
+      ctx.fillStyle = "#22c55e";
+      for (let part of snake) {
+        ctx.fillRect(
+          part.x * cellSize,
+          part.y * cellSize,
+          cellSize - 2,
+          cellSize - 2
+        );
+      }
+    }
+
+    function drawGameOver() {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "white";
+      ctx.font = "32px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("коя сал", canvas.width / 2, canvas.height / 2 - 20);
+
+      ctx.font = "18px Arial";
+      ctx.fillText(
+        "Нажми Enter, чтобы начать заново",
+        canvas.width / 2,
+        canvas.height / 2 + 20
+      );
+    }
+
+    function restartGame() {
+      snake = [{ x: 10, y: 10 }];
+      food = { x: 5, y: 5 };
+      direction = { x: 1, y: 0 };
+      nextDirection = { x: 1, y: 0 };
+      score = 0;
+      gameOver = false;
+      scoreElement.textContent = score;
+    }
+
+    drawGame();
+    setInterval(gameLoop, 120);
+  </script>
+</body>
+</html>
